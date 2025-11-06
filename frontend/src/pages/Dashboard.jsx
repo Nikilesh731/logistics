@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Auth.css";
+import api from "../api";
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalSuppliers, setTotalSuppliers] = useState(0);
+  const [pendingOrders, setPendingOrders] = useState(0);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -45,6 +49,23 @@ const Dashboard = () => {
       });
     }
     setLoading(false);
+    // fetch counts after user is set
+    const fetchCounts = async () => {
+      try {
+        const [itemsRes, suppliersRes, ordersRes] = await Promise.all([
+          api.get('/items/count'),
+          api.get('/suppliers/count'),
+          api.get('/orders/count')
+        ]);
+        setTotalItems(itemsRes.data.count ?? 0);
+        setTotalSuppliers(suppliersRes.data.count ?? 0);
+        setPendingOrders(ordersRes.data.count ?? 0);
+      } catch (err) {
+        console.error('Error fetching counts:', err);
+      }
+    };
+
+    fetchCounts();
   }, [navigate]);
 
   const logout = () => {
@@ -116,15 +137,15 @@ const Dashboard = () => {
 
         <div className="quick-stats">
           <div className="stat-item">
-            <h4>0</h4>
+            <h4>{totalItems}</h4>
             <p>Total Stock Items</p>
           </div>
           <div className="stat-item">
-            <h4>0</h4>
+            <h4>{totalSuppliers}</h4>
             <p>Active Suppliers</p>
           </div>
           <div className="stat-item">
-            <h4>0</h4>
+            <h4>{pendingOrders}</h4>
             <p>Pending Orders</p>
           </div>
         </div>
